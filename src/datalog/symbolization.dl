@@ -1166,7 +1166,13 @@ symbolic_expr(EA,Size,SymbolName,Offset):-
     Offset = as(Dest,number) - as(FinalDest,number),
     best_symexpr_symbol(FinalDest,SymbolName,"Beg").
 
-symbolic_expr(EA,Size,SymbolName,0):-
+/**
+The symbolic data at 'EA' becomes a symbolic expression of 'Size' bytes
+that refers to a symbol at 'Dest' in position 'SymbolLoc'.
+*/
+.decl symbolic_data_symbol_loc(EA:address,Size:unsigned,Dest:address,SymbolLoc:symbol_position)
+
+symbolic_data_symbol_loc(EA,Size,Dest,SymbolLoc):-
     symbolic_data(EA,Size,Dest),
     !symbolic_expr_from_relocation(EA,_,_,_,_),
     !symbol_minus_symbol_from_relocation(EA,_,_,_,_,_),
@@ -1176,8 +1182,19 @@ symbolic_expr(EA,Size,SymbolName,0):-
         boundary_sym_expr(EA,Dest,_), SymbolLoc = "End"
         ;
         !boundary_sym_expr(EA,Dest,_), SymbolLoc = "Beg"
-    ),
+    ).
+
+symbolic_expr(EA,Size,SymbolName,0):-
+    symbolic_data_symbol_loc(EA,Size,Dest,SymbolLoc),
+    !preemptible_symbolic_data(EA),
     best_symexpr_symbol(Dest,SymbolName,SymbolLoc).
+
+// Pointers that the original binds locally use a local label
+// (see `preemptible_symbolic_data`).
+symbolic_expr(EA,Size,SymbolName,0):-
+    symbolic_data_symbol_loc(EA,Size,Dest,SymbolLoc),
+    preemptible_symbolic_data(EA),
+    local_symexpr_symbol(Dest,SymbolName,SymbolLoc).
 
 
 symbolic_expr_attribute(EA+InstrOffset,Attr):-

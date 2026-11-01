@@ -322,7 +322,7 @@ tls_relative_operand(EA,Index,Dest,"TPREL"):-
         ;
         Dest != Start,
         !defined_symbol(Dest,_,_,_,_,_,_,_,_),
-        Sym = cat(".L_",@to_string_hex(Dest))
+        Sym = LOCAL_LABEL_NAME(Dest)
     ).
 
 // External TLS object

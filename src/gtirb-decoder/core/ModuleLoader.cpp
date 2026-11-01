@@ -46,13 +46,18 @@ void ModuleLoader(const gtirb::Module& Module, souffle::SouffleProgram& Program)
     // Binary endianness.
     std::string Endianness = binaryEndianness(Module.getByteOrder());
 
-    // Binary object type.
+    // Binary object type and subtype.
     std::string BinaryType;
+    std::vector<std::string> BinarySubtype;
     if(auto AuxData = Module.getAuxData<gtirb::schema::BinaryType>())
     {
         if(!AuxData->empty())
         {
             BinaryType = AuxData->front();
+        }
+        if(AuxData->size() > 1)
+        {
+            BinarySubtype.push_back((*AuxData)[1]);
         }
     }
     else
@@ -63,6 +68,7 @@ void ModuleLoader(const gtirb::Module& Module, souffle::SouffleProgram& Program)
     }
 
     relations::insert<std::vector<std::string>>(Program, "binary_type", {BinaryType});
+    relations::insert<std::vector<std::string>>(Program, "binary_subtype", BinarySubtype);
     relations::insert<std::vector<std::string>>(Program, "binary_format", {BinaryFormat});
     relations::insert<std::vector<gtirb::Addr>>(Program, "base_address", {BaseAddress});
     relations::insert<std::vector<gtirb::Addr>>(Program, "entry_point", {EntryPoint});
