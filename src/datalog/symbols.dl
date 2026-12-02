@@ -269,14 +269,14 @@ best_symexpr_symbol(EA,SymbolName,"Beg"):-
     labeled_ea(EA),
     !symbol_score(EA,_,_,"Beg",_),
     !best_func_symbol(EA,_),
-    SymbolName = cat(".L_",@to_string_hex(EA)).
+    SymbolName = LOCAL_LABEL_NAME(EA).
 
 inferred_symbol(EA,SymbolName,"LOCAL","DEFAULT","NONE","End"),
 best_symexpr_symbol(EA,SymbolName,"End"):-
     labeled_ea(EA),
     boundary_sym_expr(_,EA,_),
     !symbol_score(EA,_,_,"End",_),
-    SymbolName = cat(cat(".L_",@to_string_hex(EA)),"_END").
+    SymbolName = LOCAL_END_LABEL_NAME(EA).
 
 /**
 An existing symbol is pointing to the end of a section rather

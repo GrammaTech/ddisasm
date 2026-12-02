@@ -422,9 +422,57 @@ symbolic_expr_from_relocation(EA,Size,Symbol,Addend,TargetEA):-
     relocation(EA,"GLOB_DAT",Symbol,Addend,SymbolIndex,_,_),
     symbol(TargetEA,_,_,_,_,_,_,SymbolIndex,Symbol).
 
-symbolic_expr_from_relocation(EA,Size,"",0,as(Dest,address)):-
+// Name the GNU_IFUNC symbol explicitly: other symbols at the same address
+// can tie with it in `best_symexpr_symbol`.
+symbolic_expr_from_relocation(EA,Size,SymbolName,0,DestAddr):-
     arch.pointer_size(Size),
-    relocation(EA,"IRELATIVE","",Dest,_,_,_).
+    relocation(EA,"IRELATIVE","",Dest,_,_,_),
+    DestAddr = as(Dest,address),
+    best_ifunc_symbol(DestAddr,SymbolName).
+
+////////////////////////////////////////////////////////////////////
+// Pointers that the original binary binds locally
+
+/**
+Symbol 'SymbolName' is preemptible: in a shared object, a reference to it
+gets a symbolic dynamic relocation, which another module can interpose on.
+*/
+.decl preemptible_symbol(SymbolName:symbol)
+
+preemptible_symbol(SymbolName):-
+    binary_subtype("SHARED"),
+    defined_symbol(_,_,_,Scope,"DEFAULT",_,_,_,SymbolName),
+    Scope != "LOCAL".
+
+/**
+The original binary resolved the pointer at 'EA' at link time (it has a
+RELATIVE relocation), but the best symbol for its target is preemptible,
+e.g. an exported function referenced through a hidden alias.
+*/
+.decl preemptible_symbolic_data(EA:address)
+
+preemptible_symbolic_data(EA):-
+    binary_subtype("SHARED"),
+    relocation(EA,"RELATIVE","",_,_,_,_),
+    symbolic_data_symbol_loc(EA,_,Dest,SymbolLoc),
+    best_symexpr_symbol(Dest,SymbolName,SymbolLoc),
+    preemptible_symbol(SymbolName).
+
+/**
+Local label used instead of the preemptible symbol for
+`preemptible_symbolic_data`.
+*/
+.decl local_symexpr_symbol(EA:address,SymbolName:symbol,Pos:symbol_position)
+
+inferred_symbol(EA,SymbolName,"LOCAL","DEFAULT","NONE",Pos),
+local_symexpr_symbol(EA,SymbolName,Pos):-
+    preemptible_symbolic_data(Src),
+    symbolic_data_symbol_loc(Src,_,EA,Pos),
+    (
+        Pos = "Beg", SymbolName = LOCAL_LABEL_NAME(EA)
+        ;
+        Pos = "End", SymbolName = LOCAL_END_LABEL_NAME(EA)
+    ).
 
 ////////////////////////////////////////////////////////////////////
 /**
@@ -443,24 +491,27 @@ copy_relocated_symbol(EA,Name):-
     symbol(EA,Size,Type,_,_,_,_,_,Name),
     Name != Name2.
 
+
 ////////////////////////////////////////////////////////////////////
-// Static binaries
+// IFUNC symbols
 
 /**
-Best GNU_IFUNC symbol for plt entries.
-Uses `ifunc_symbol_score` to deterministically select
+Best GNU_IFUNC symbol for IRELATIVE references (data pointers and PLT
+entries). Uses `ifunc_symbol_score` to deterministically select
 a single ifunc symbol for each EA.
 */
 .decl best_ifunc_symbol(EA:address,SymbolName:symbol)
 
 // We need two symbols, a function symbol and a GNU_IFUNC symbol
-// so we can create a IRELATIVE relocation
-inferred_special_symbol(DestAddr,NameFunc,"GLOBAL","DEFAULT","GNU_IFUNC","Beg"),
+// so we can create a IRELATIVE relocation.
+// The GNU_IFUNC symbol must be LOCAL: the linker emits IRELATIVE only for
+// references it can bind at link time.
+inferred_special_symbol(DestAddr,NameFunc,"LOCAL","DEFAULT","GNU_IFUNC","Beg"),
 inferred_special_symbol(DestAddr,Name,"LOCAL","DEFAULT","FUNC","Beg"),
 best_ifunc_symbol(DestAddr,NameFunc):-
     relocation(_,"IRELATIVE","",Dest,_,_,_),
     DestAddr = as(Dest,address),
-    !symbol(DestAddr,_,"GNU_IFUNC",_,_,_,_,_,_),
+    !ifunc_symbol_score(DestAddr,_,_),
     NameFunc = cat("FUN_",@to_string_hex(as(Dest,unsigned))),
     Name = cat(NameFunc,"_IFUNC").
 
@@ -485,8 +536,11 @@ ifunc_scope_score(Scope,0):-
     Scope != "GLOBAL",
     Scope != "LOCAL".
 
+// Preemptible symbols are excluded: the linker would not emit IRELATIVE for
+// a reference to them.
 ifunc_symbol_score(EA,SymbolName,Score):-
     defined_symbol(EA,Size,"GNU_IFUNC",Scope,Visibility,SectIndex,_,TableIndex,SymbolName),
+    !preemptible_symbol(SymbolName),
     ifunc_scope_score(Scope,ScopeScore),
     symbol_visibility_score(Visibility,VisibilityScore),
     // Prefer symbols that have an entry in .dynsym (after all the other factors)
@@ -510,6 +564,10 @@ ifunc_symbol_score(EA,SymbolName,Score):-
 best_ifunc_symbol(EA,SymbolName):-
    ifunc_symbol_score(EA,SymbolName,Score),
    Score = max S: {ifunc_symbol_score(EA,_,S)}.
+
+
+////////////////////////////////////////////////////////////////////
+// Static binaries
 
 // these symbols point to the begining and end of the iplt section
 // that contaisn the IRELATIVE relocations

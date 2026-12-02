@@ -20,6 +20,10 @@
 * ELF modules now record the image base in GTIRB `Module.preferredAddr`.
 * Fix ARM32 references to the boundaries of `.ARM.exidx` not being symbolized
   as `__exidx_start`/`__exidx_end`.
+* Fix references with IRELATIVE or RELATIVE relocations in shared objects
+  being rewritten as references to an exported symbol, which let another
+  module interpose on them and, for IRELATIVE, made the IFUNC resolver run
+  lazily.
 
 # 1.9.5
 

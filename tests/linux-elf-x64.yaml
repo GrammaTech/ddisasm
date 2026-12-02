@@ -307,6 +307,14 @@ tests:
     <<: *default
     binary: fun.so
 
+  - name: ex_ifunc_irelative
+    <<: *default
+    binary: fun.so
+
+  - name: ex_relative_local_alias
+    <<: *default
+    binary: fun.so
+
   # ----------------------------------------------------------------------------
   # Static examples
   # ----------------------------------------------------------------------------
@@ -500,6 +508,16 @@ tests:
       flags: ["fun.so", "-Wl,-Ttext=0x500000"]
 
   - name: ex_symbol_selection
+    <<: *default
+    <<: *test-strip-default
+    binary: fun.so
+
+  - name: ex_ifunc_irelative
+    <<: *default
+    <<: *test-strip-default
+    binary: fun.so
+
+  - name: ex_relative_local_alias
     <<: *default
     <<: *test-strip-default
     binary: fun.so

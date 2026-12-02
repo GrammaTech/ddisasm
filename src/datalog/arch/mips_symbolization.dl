@@ -831,7 +831,7 @@ HIDDEN visibility for such cases.
 // Symbols accessed via GOT need to be defined as GLOBAL.
 inferred_symbol_mips(EA,SymbolName,"GLOBAL","HIDDEN","NONE","Beg"):-
     labeled_ea(EA),
-    SymbolName = cat(".L_",@to_string_hex(EA)),
+    SymbolName = LOCAL_LABEL_NAME(EA),
     (
         // lw $a0,%got_page(.L_xxxx)($gp)
         symbolic_operand(_,_,EA,_),
@@ -858,7 +858,7 @@ inferred_symbol_mips(EA,SymbolName,"LOCAL","DEFAULT","NONE","Beg"):-
     !symbol_score(EA,_,_,"Beg",_),
     !best_func_symbol(EA,_),
     !inferred_special_symbol(EA,_,_,_,_,_),
-    SymbolName = cat(".L_",@to_string_hex(EA)).
+    SymbolName = LOCAL_LABEL_NAME(EA).
 
 // GLOBAL is preferred over LOCAL or WEAK
 inferred_symbol(EA,SymbolName,"GLOBAL",Visibility,Type,"Beg"):-
