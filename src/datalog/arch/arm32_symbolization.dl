@@ -526,6 +526,12 @@ abi_intrinsic(End,"__exidx_end"):-
     !binary_type("REL"),
     loaded_section(Beg,End,".ARM.exidx").
 
+// `__exidx_start` is the start of `.ARM.exidx`, not an "End" symbol of the
+// preceding section, even if older GNU ld assigns it to that section.
+section_start_symbol(Beg,"__exidx_start"):-
+    !binary_type("REL"),
+    loaded_section(Beg,_,".ARM.exidx").
+
 // A data word (e.g., a GOT entry) holding the end of `.ARM.exidx` refers to
 // `__exidx_end`, not to the beginning of the following section.
 boundary_sym_expr(EA,End,"end of .ARM.exidx"):-

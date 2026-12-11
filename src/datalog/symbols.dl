@@ -291,11 +291,26 @@ at the end of a block.
 .decl symbol_at_end(EA:address,SymbolName:symbol)
 .output symbol_at_end
 
+/**
+The symbol 'SymbolName' at address 'EA' marks the beginning of the section
+that starts at 'EA'. It is not considered a symbol at the end of the
+preceding section, even if the symbol table assigns it to that section.
+
+For example, older GNU ld (e.g., binutils 2.30) assigns `__exidx_start` to
+the section preceding `.ARM.exidx`, which would otherwise make it an "End"
+symbol of that section.
+*/
+.decl section_start_symbol(EA:address,SymbolName:symbol)
+
+// Defined only by architectures that need it (e.g., ARM32).
+section_start_symbol(0,""):- false.
+
 symbol_at_end(EA,SymbolName),
 symbol_at_section_end(EA,SymbolName):-
     symbol(EA,_,_,_,_,SectionIndex,_,_,SymbolName),
     section(_,Size,Beg,_,SectionIndex),
-    EA = Beg + Size.
+    EA = Beg + Size,
+    !section_start_symbol(EA,SymbolName).
 
 symbol_at_end(EA,SymbolName):-
     inferred_symbol(EA,SymbolName,_,_,_,"End").

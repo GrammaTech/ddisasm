@@ -143,6 +143,18 @@ tests:
       <<: *assembly-build
       flags: ["-pie"]
 
+  - name: ex_exidx_start_prev_section
+    <<: *assembly
+    build:
+      <<: *assembly-build
+      flags: ["-no-pie"]
+
+  - name: ex_exidx_start_prev_section
+    <<: *assembly
+    build:
+      <<: *assembly-build
+      flags: ["-pie"]
+
   - name: ex1
     <<: *default
 
