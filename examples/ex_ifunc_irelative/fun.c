@@ -27,8 +27,7 @@ int pick(void) __attribute__((ifunc("resolve")));
 // An IFUNC of its own, not a hidden alias of `pick`: older clang (e.g. Ubuntu
 // 18.04) types such an alias as STT_FUNC, so the linker calls the resolver
 // directly and emits no IRELATIVE relocations.
-__attribute__((visibility("hidden")))
-int pick_local(void) __attribute__((ifunc("resolve")));
+__attribute__((visibility("hidden"))) int pick_local(void) __attribute__((ifunc("resolve")));
 
 int (*volatile pick_ptr)(void) = pick_local;
 
