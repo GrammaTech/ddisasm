@@ -404,7 +404,7 @@ python-manylinux-2010-publish-external:
       )
     - zip -r $WINDOWS_RUNTIME_PACKAGE_ARCHIVE ${WINDOWS_RUNTIME_PACKAGE_MANIFEST[@]}
 
-conan-windows-debug:
+.conan-windows-debug:
   variables:
     BUILD_TYPE: Debug
     CONAN_OPTIONS: -o run_tests=False
@@ -412,7 +412,7 @@ conan-windows-debug:
     *run-only-main
   <<: *conan-windows-template
 
-conan-windows-debug-publish:
+.conan-windows-debug-publish:
   needs:
     - conan-windows-debug
   variables:
@@ -420,27 +420,27 @@ conan-windows-debug-publish:
   dependencies: [conan-windows-debug]
   <<: *conan-windows-publish-template
 
-conan-windows-release:
+.conan-windows-release:
   variables:
     BUILD_TYPE: Release
     CONAN_OPTIONS: -o run_tests=False
   <<: *conan-windows-template
 
-conan-windows-release-test-x86:
+.conan-windows-release-test-x86:
   needs: [conan-windows-release]
   dependencies: [conan-windows-release]
   variables:
     ARCH: x86
   <<: *conan-windows-test-template
 
-conan-windows-release-test-x64:
+.conan-windows-release-test-x64:
   needs: [conan-windows-release]
   dependencies: [conan-windows-release]
   variables:
     ARCH: x64
   <<: *conan-windows-test-template
 
-conan-windows-release-publish:
+.conan-windows-release-publish:
   needs:
     - conan-windows-release
   variables:
@@ -448,7 +448,7 @@ conan-windows-release-publish:
   dependencies: [conan-windows-release]
   <<: *conan-windows-publish-template
 
-conan-windows-release-package:
+.conan-windows-release-package:
   needs: [conan-windows-release]
   <<: *conan-windows-package-template
 
@@ -914,7 +914,7 @@ internal-focal-stable:
     strategy: depend
   needs: [conan-windows-release-package]
 
-windows-upload-public:
+.windows-upload-public:
   <<: *windows-upload
   rules:
     - if: '$CI_COMMIT_REF_NAME =~ /^release-.*/'
@@ -924,7 +924,7 @@ windows-upload-public:
     FILESERVER: public
     FILESERVER_SUBDIR_NAME: windows-release
 
-windows-upload-internal:
+.windows-upload-internal:
   <<: *windows-upload
   rules:
     - if: '$CI_COMMIT_REF_NAME =~ /^release-.*/'
